@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,6 +29,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceTest {
@@ -123,6 +126,52 @@ public class UserServiceTest {
         verify(repository).save(any(User.class));
         verify(userMapper).requestDTOToUser(request);
         verify(userMapper).userToResponseDTO(user);
+    }
+
+    @DisplayName("Création : email normalisé (accents, noms composés, apostrophes) et noms mis en forme")
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+            "Émilie       | Le Gall    | emilie.le-gall@nexteam.com | Émilie      | Le Gall",
+            "jean-PIERRE  | d'Arcy     | jean-pierre.darcy@nexteam.com | Jean-Pierre | D'Arcy",
+            "\"  Zoë \"   | Müller     | zoe.muller@nexteam.com     | Zoë         | Müller",
+            "Chloé        | O’Neil     | chloe.oneil@nexteam.com    | Chloé       | O’Neil"
+    })
+    void createUser_emailNormalized(String firstname, String lastname, String expectedEmail,
+                                    String expectedFirstname, String expectedLastname) {
+
+        UserRequestDTO request = UserRequestDTO.builder()
+                .firstname(firstname)
+                .lastname(lastname)
+                .password("Password123!")
+                .build();
+
+        User user = new User();
+        when(repository.findByEmail(expectedEmail)).thenReturn(Optional.empty());
+        when(userMapper.requestDTOToUser(request)).thenReturn(user);
+        when(repository.save(user)).thenReturn(user);
+
+        service.createUser(request);
+
+        assertAll(
+                () -> assertEquals(expectedEmail, request.getEmail()),
+                () -> assertEquals(expectedFirstname, request.getFirstname()),
+                () -> assertEquals(expectedLastname, request.getLastname())
+        );
+        verify(repository).findByEmail(expectedEmail);
+    }
+
+    @DisplayName("Création : mot de passe absent refusé")
+    @Test
+    void createUser_missingPassword() {
+        UserRequestDTO request = UserRequestDTO.builder()
+                .firstname("Pierre")
+                .lastname("Feuille")
+                .build();
+
+        when(repository.findByEmail("pierre.feuille@nexteam.com")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> service.createUser(request));
+        verify(repository, never()).save(any());
     }
 
     @DisplayName("UT-USR-01 - Récupération d'une liste d'utilisateurs")

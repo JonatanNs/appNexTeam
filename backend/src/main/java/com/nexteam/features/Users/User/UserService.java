@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Service
 public class UserService {
+
+    private static final String EMAIL_DOMAIN = "@nexteam.com";
 
     private final UserRepository userRepository;
 
@@ -67,81 +71,42 @@ public class UserService {
     }
 
     /**
-     * Met à jour un utilisateur existant.
-     * Vérifie si l'utilisateur existe avant de procéder à la mise à jour.
+     * Génère l'email professionnel au format {@code prenom.nom@nexteam.com}.
+     * Exemple : "Émilie", "Le Gall" → {@code emilie.le-gall@nexteam.com}.
      *
-     * @param publicId l'UUID public d'un utilisateur
-     * @param userRequestDTO les informations nécéssaire pour modifier l'utilisateur.
-     * @return l'utilisateur mis à jour
-     * @throws AlreadyExistException si email est déjà associé à un compte.
+     * @throws IllegalArgumentException si le prénom ou le nom ne contient aucun caractère exploitable.
      */
-    public UserResponseDTO updateUser(UUID publicId, UserRequestDTO userRequestDTO) {
+    static String generateEmail(String firstname, String lastname) {
+        String first = toEmailPart(firstname);
+        String last = toEmailPart(lastname);
 
-        User existingUser = userRepository.findByPublicId(publicId)
-                .orElseThrow(() -> new NotFoundException("Utilisateur non trouvé."));
-
-        userRepository.findByEmail(userRequestDTO.getEmail())
-                .filter(user -> !user.getPublicId().equals(publicId))
-                .ifPresent(user -> {
-                    throw new AlreadyExistException(
-                            "L'email est déjà associé à un compte."
-                    );
-                });
-
-        String firstname = userRequestDTO.getFirstname();
-        String lastName = userRequestDTO.getLastname();
-
-
-        existingUser.setFirstname(firstname.substring(0, 1).toUpperCase() + firstname.substring(1).toLowerCase());
-        existingUser.setLastname(lastName.substring(0, 1).toUpperCase() + lastName.substring(1).toLowerCase());
-        existingUser.setEmail(userRequestDTO.getEmail());
-
-        return userMapper.userToResponseDTO(userRepository.save(existingUser));
+        if (first.isEmpty() || last.isEmpty()) {
+            throw new IllegalArgumentException("Impossible de générer un email à partir du prénom et du nom fournis.");
+        }
+        return first + "." + last + EMAIL_DOMAIN;
     }
 
     /**
-     * Crée un nouvel utilisateur.
-     * Vérifie si l'email est déjà associé à un compte existant.
-     *
-     * @param userRequestDTO les informations nécéssaire pour créer l'utilisateur.
-     * @return l'utilisateur créé
-     * @throws AlreadyExistException si l'email est déjà associé à un compte.
-     * @throws IllegalArgumentException si le mot de passe est absent ou fait moins de 12 caractères.
+     * Normalise un prénom ou un nom pour l'utiliser dans un email :
+     * minuscules, accents et apostrophes retirés, espaces et tirets remplacés par un seul tiret,
+     * tout autre caractère supprimé.
      */
-    public UserResponseDTO createUser(UserRequestDTO userRequestDTO) {
-
-        String email = userRequestDTO.getFirstname().toLowerCase()
-                + "."
-                + userRequestDTO.getLastname().toLowerCase()
-                + "@nexteam.com";
-        String firstname = userRequestDTO.getFirstname();
-        String lastName = userRequestDTO.getLastname();
-
-        userRequestDTO.setFirstname(
-                firstname.substring(0, 1).toUpperCase() + firstname.substring(1).toLowerCase()
-        );
-
-        userRequestDTO.setLastname(
-                lastName.substring(0, 1).toUpperCase() + lastName.substring(1).toLowerCase()
-        );
-
-        userRepository.findByEmail(email).ifPresent(existingUser -> {
-            throw new AlreadyExistException("L'email est déjà associé à un compte.");
-        });
-
-        String rawPassword = userRequestDTO.getPassword();
-        if (rawPassword == null || rawPassword.length() < 12) {
-            throw new IllegalArgumentException("Le mot de passe doit contenir au moins 12 caractères.");
+    private static String toEmailPart(String value) {
+        if (value == null) {
+            return "";
         }
+        String ascii = Normalizer.normalize(value.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replace("œ", "oe")
+                .replace("æ", "ae")
+                .replace("ß", "ss");
 
-        userRequestDTO.setEmail(email);
-
-        User user = userMapper.requestDTOToUser(userRequestDTO);
-
-        user.setActive(true);
-        user.setPassword(passwordEncoder.encode(rawPassword));   // seul le hash BCrypt est enregistré
-
-        return userMapper.userToResponseDTO(userRepository.save(user));
+        return ascii
+                .replaceAll("['’]", "")
+                .replaceAll("[\\s-]+", "-")
+                .replaceAll("[^a-z0-9-]", "")
+                .replaceAll("-{2,}", "-")
+                .replaceAll("^-|-$", "");
     }
 
     /**
@@ -234,6 +199,87 @@ public class UserService {
 
         return userRepository.findByRoles_NameIgnoreCase(nameRole, pageable)
                 .map(userMapper::userToResponseDTO);
+    }
+
+    /**
+     * Met en forme un prénom ou un nom : espaces superflus retirés et majuscule
+     * au début de chaque partie (après un espace, un tiret ou une apostrophe).
+     * Exemple : "jean-PIERRE" → "Jean-Pierre", "o'neil" → "O'Neil".
+     */
+    static String formatName(String value) {
+        String lower = value.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder(lower.length());
+        boolean capitalizeNext = true;
+
+        for (char c : lower.toCharArray()) {
+            result.append(capitalizeNext ? Character.toUpperCase(c) : c);
+            capitalizeNext = c == ' ' || c == '-' || c == '\'' || c == '’';
+        }
+        return result.toString();
+    }
+
+    /**
+     * Met à jour un utilisateur existant.
+     * Vérifie si l'utilisateur existe avant de procéder à la mise à jour.
+     *
+     * @param publicId       l'UUID public d'un utilisateur
+     * @param userRequestDTO les informations nécéssaire pour modifier l'utilisateur.
+     * @return l'utilisateur mis à jour
+     * @throws AlreadyExistException si email est déjà associé à un compte.
+     */
+    public UserResponseDTO updateUser(UUID publicId, UserRequestDTO userRequestDTO) {
+
+        User existingUser = userRepository.findByPublicId(publicId)
+                .orElseThrow(() -> new NotFoundException("Utilisateur non trouvé."));
+
+        userRepository.findByEmail(userRequestDTO.getEmail())
+                .filter(user -> !user.getPublicId().equals(publicId))
+                .ifPresent(user -> {
+                    throw new AlreadyExistException(
+                            "L'email est déjà associé à un compte."
+                    );
+                });
+
+        existingUser.setFirstname(formatName(userRequestDTO.getFirstname()));
+        existingUser.setLastname(formatName(userRequestDTO.getLastname()));
+        existingUser.setEmail(userRequestDTO.getEmail());
+
+        return userMapper.userToResponseDTO(userRepository.save(existingUser));
+    }
+
+    /**
+     * Crée un nouvel utilisateur.
+     * Vérifie si l'email est déjà associé à un compte existant.
+     *
+     * @param userRequestDTO les informations nécéssaire pour créer l'utilisateur.
+     * @return l'utilisateur créé
+     * @throws AlreadyExistException    si l'email est déjà associé à un compte.
+     * @throws IllegalArgumentException si le mot de passe est absent ou fait moins de 12 caractères.
+     */
+    public UserResponseDTO createUser(UserRequestDTO userRequestDTO) {
+
+        String email = generateEmail(userRequestDTO.getFirstname(), userRequestDTO.getLastname());
+
+        userRequestDTO.setFirstname(formatName(userRequestDTO.getFirstname()));
+        userRequestDTO.setLastname(formatName(userRequestDTO.getLastname()));
+
+        userRepository.findByEmail(email).ifPresent(existingUser -> {
+            throw new AlreadyExistException("L'email est déjà associé à un compte.");
+        });
+
+        String rawPassword = userRequestDTO.getPassword();
+        if (rawPassword == null || rawPassword.length() < 12) {
+            throw new IllegalArgumentException("Le mot de passe doit contenir au moins 12 caractères.");
+        }
+
+        userRequestDTO.setEmail(email);
+
+        User user = userMapper.requestDTOToUser(userRequestDTO);
+
+        user.setActive(true);
+        user.setPassword(passwordEncoder.encode(rawPassword));   // seul le hash BCrypt est enregistré
+
+        return userMapper.userToResponseDTO(userRepository.save(user));
     }
 
     /**

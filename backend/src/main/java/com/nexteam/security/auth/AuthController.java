@@ -110,6 +110,4 @@ public class AuthController {
                 .maxAge(maxAgeSeconds)
                 .build();
     }
-
-
 }
