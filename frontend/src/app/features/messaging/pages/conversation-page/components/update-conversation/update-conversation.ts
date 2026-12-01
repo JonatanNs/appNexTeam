@@ -10,10 +10,10 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { ConversationService } from '../../../../services/conversation/conversation.service';
+import { ConversationsStore } from '../../../../state/conversations.store';
 import { UserService } from '../../../../../../core/services/user/user.service';
-import { AuthService } from '../../../../../auth/service/auth.service';
-import { IConversation } from '../../../../interfaces/conversation.interface';
+import { AuthService } from '../../../../../../core/auth/auth.service';
+import { IConversation } from '../../../../models/conversation.interface';
 import { IUser } from '../../../../../../shared/interfaces/user.interface';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faTimes, faUsers } from '@fortawesome/free-solid-svg-icons';
@@ -25,7 +25,7 @@ import { faTimes, faUsers } from '@fortawesome/free-solid-svg-icons';
   styleUrl: './update-conversation.css',
 })
 export class UpdateConversation {
-  private conversationService = inject(ConversationService);
+  private conversationsStore = inject(ConversationsStore);
   private userService = inject(UserService);
   private authService = inject(AuthService);
 
@@ -86,11 +86,11 @@ export class UpdateConversation {
     const name = this.editName().trim();
     if (!name) return;
 
-    this.conversationService.updateConversation(conversationId, { name, usersIds: [] }).subscribe({
+    this.conversationsStore.update(conversationId, { name, usersIds: [] }).subscribe({
       next: () => {
         (document.getElementById('edit_conversation_modal') as HTMLDialogElement)?.close();
       },
-      error: (err) => err,
+      error: () => {}, // message d'erreur affiché par l'intercepteur
     });
   }
 
@@ -98,13 +98,13 @@ export class UpdateConversation {
     const conversationId = this.conversationId();
     const usersIds = this.selectedNewUsers().map((u) => u.publicId);
 
-    this.conversationService.updateConversation(conversationId, { name: '', usersIds }).subscribe({
+    this.conversationsStore.update(conversationId, { name: '', usersIds }).subscribe({
       next: () => {
         this.selectedNewUsers.set([]);
         this.addUserQuery.set('');
         (document.getElementById('edit_conversation_modal') as HTMLDialogElement)?.close();
       },
-      error: (err) => err,
+      error: () => {}, // message d'erreur affiché par l'intercepteur
     });
   }
 

@@ -13,7 +13,8 @@ export class UserService {
   private baseUrl = ENVIRONMENT.apiUrl;
 
   getAllUsers(pageable: IPageable): Observable<IApiResponse<IPage<IUser>>> {
-    return this.http.get<IApiResponse<IPage<IUser>>>(`${this.baseUrl}/users?page=${pageable.page}&size=${pageable.size}`);
+    const params = new HttpParams().set('page', pageable.page).set('size', pageable.size);
+    return this.http.get<IApiResponse<IPage<IUser>>>(`${this.baseUrl}/users`, { params });
   }
 
   getUser(publicId: string): Observable<IApiResponse<IUser>> {
@@ -21,14 +22,15 @@ export class UserService {
   }
 
   getUserByEmail(email : string) : Observable<IApiResponse<IUser>> {
-    return this.http.get<IApiResponse<IUser>>(`${this.baseUrl}/users/email?=${email}`);
+    const params = new HttpParams().set('email', email);
+    return this.http.get<IApiResponse<IUser>>(`${this.baseUrl}/users/email`, { params });
   }
 
   searchUser(name: string, pageable: IPageable): Observable<IApiResponse<IPage<IUser>>> {
     const params = new HttpParams()
       .set('name', name)
-      .set('page', pageable.page.toString())
-      .set('size', pageable.size.toString());
+      .set('page', pageable.page)
+      .set('size', pageable.size);
 
     return this.http.get<IApiResponse<IPage<IUser>>>(`${this.baseUrl}/users/search`, { params });
   }

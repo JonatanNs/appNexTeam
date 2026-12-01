@@ -5,7 +5,7 @@ import { faCircleQuestion, faGear, faMagnifyingGlass, faRightFromBracket, faShie
          faBars, faHouse, faNewspaper, faComments, faAddressBook, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { UserProfil } from './components/user-profil/user-profil';
 import { UserNotif } from './components/user-notif/user-notif';
-import { AuthService } from '../../../../features/auth/service/auth.service';
+import { AuthService } from '../../../auth/auth.service';
 
 @Component({
   selector: 'app-navbar',

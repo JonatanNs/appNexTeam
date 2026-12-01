@@ -2,7 +2,7 @@ import { Component, inject, Signal, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Router, RouterLink } from '@angular/router';
 import { faChevronDown, faCircleQuestion, faGear, faRightFromBracket, faShieldHalved, faUser } from '@fortawesome/free-solid-svg-icons';
-import { AuthService } from '../../../../../../features/auth/service/auth.service';
+import { AuthService } from '../../../../../auth/auth.service';
 import { ICurrentUser } from '../../../../../../shared/interfaces/current-user.interface';
 
 @Component({

@@ -1,11 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent, IconDefinition } from '@fortawesome/angular-fontawesome';
 import { faBell as faBellRegular } from '@fortawesome/free-regular-svg-icons';
 import { faAt, faBell as faBellSolid, faCheckDouble, faCircleExclamation, faComment, faHeart, faUserPlus } from '@fortawesome/free-solid-svg-icons';
-import { NotificationService } from '../../../../../../features/notifications/services/notification/notification.service';
-import { INotification } from '../../../../../../features/notifications/interfaces/notification.interface';
+import { NotificationStore } from '../../../../../notifications/state/notification.store';
+import { INotification } from '../../../../../notifications/models/notification.interface';
 
 @Component({
   selector: 'app-user-notif',
@@ -18,14 +18,14 @@ export class UserNotif {
   protected readonly faBell = faBellRegular;
   protected readonly faCheckDouble = faCheckDouble;
 
-  private readonly notificationService = inject(NotificationService);
+  private readonly notificationStore = inject(NotificationStore);
 
   private closeMenuTimeout?: ReturnType<typeof setTimeout>;
 
   isNotificationMenuOpen = signal(false);
 
-  notifications = this.notificationService.notifications;
-  unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
+  notifications = this.notificationStore.notifications;
+  unreadCount = this.notificationStore.unreadCount;
 
   /**
    * Bascule l'affichage du menu lors d'un clic sur le bouton
@@ -56,11 +56,11 @@ export class UserNotif {
 
   markAsRead(notif: INotification): void {
     if (notif.read) return;
-    this.notificationService.markAsRead(notif.publicId).subscribe();
+    this.notificationStore.markAsRead(notif.publicId);
   }
 
   markAllAsRead(): void {
-    this.notificationService.markAllAsRead().subscribe();
+    this.notificationStore.markAllAsRead();
   }
 
   /**

@@ -2,13 +2,13 @@ import { Routes } from '@angular/router';
 import { DIRECTORY_ROUTES } from './features/directory/directory.routes';
 import { MainLayout } from './core/layout/main-layout/main-layout';
 import {ADMIN_ROUTES} from './features/admin/admin.routes';
-import {LoginPage} from './features/auth/page/login-page/login-page';
-import { MESSAGING_ROUTES } from './features/messaging/messaging.route';
-import { NEWS_ROUTES } from './features/news/news.route';
+import {LoginPage} from './features/auth/pages/login-page/login-page';
+import { MESSAGING_ROUTES } from './features/messaging/messaging.routes';
+import { NEWS_ROUTES } from './features/news/news.routes';
 import { AuthGuard } from './core/guards/auth.guard';
-import { NOTIFICATIONS_ROUTES } from './features/notifications/notification.route';
+import { NOTIFICATIONS_ROUTES } from './features/notifications/notifications.routes';
 import {RoleGuard} from './core/guards/role.guard';
-import {HOME_ROUTES} from './features/home/home.route';
+import {HOME_ROUTES} from './features/home/home.routes';
 
 export const routes: Routes = [
   { path: 'auth/connexion', component: LoginPage },

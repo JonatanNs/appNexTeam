@@ -6,17 +6,18 @@
   <div class="drawer-content flex min-h-0 flex-1 flex-col relative">
 
     <!-- En-tête -->
-    <app-header-conversation [conversation]="conversation()" [isGroup]="isGroup()"/>
+    <app-header-conversation [conversation]="store.conversation()" [isGroup]="store.isGroup()"/>
 
     <!-- ====================================================== -->
     <!-- MESSAGES -->
     <!-- ====================================================== -->
     <div
-      #messagesContainer
-      (scroll)="onScroll($event)"
+      #scroller="autoScroll"
+      [appAutoScroll]="store.messages()"
+      (reachedTop)="store.loadMore()"
       class="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-3 sm:space-y-4 sm:p-4 md:p-6">
 
-      @for (message of messages(); track message.publicId) {
+      @for (message of store.messages(); track message.publicId) {
 
         @if (message.type === 'SYSTEM') {
 
@@ -27,7 +28,7 @@
             </span>
           </div>
 
-        } @else if (isMine(message)) {
+        } @else if (store.isMine(message)) {
 
           <!-- Message envoyé (Moi) -->
           <div class="ml-auto flex max-w-[85%] items-end justify-end gap-2 sm:max-w-[75%] md:max-w-[60%]">
@@ -68,7 +69,7 @@
     <!-- ====================================================== -->
     <!-- UTILISATEUR EN TRAIN D'ÉCRIRE -->
     <!-- ====================================================== -->
-    @if (typingUser(); as name) {
+    @if (store.typingUser(); as name) {
       <div class="flex shrink-0 items-center gap-2 px-4 py-1.5 text-xs italic text-gray-500 bg-slate-50/80">
         <span class="flex gap-1">
           <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-nxt-primary" style="animation-delay: 0ms"></span>
@@ -80,10 +81,10 @@
     }
 
     <!-- Bouton Nouveaux messages -->
-    @if (newMessageCount() > 0) {
-      <button (click)="scrollToBottomManually()"
+    @if (scroller.unseenCount() > 0) {
+      <button (click)="scroller.scrollToBottom()"
               class="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full bg-nxt-primary px-4 py-2 text-xs font-semibold text-white shadow-xl shadow-nxt-primary/30 transition-all hover:scale-105 active:scale-95">
-        <span>{{ newMessageCount() }} nouveau{{ newMessageCount() > 1 ? 'x' : '' }} message{{ newMessageCount() > 1 ? 's' : '' }}</span>
+        <span>{{ scroller.unseenCount() }} nouveau{{ scroller.unseenCount() > 1 ? 'x' : '' }} message{{ scroller.unseenCount() > 1 ? 's' : '' }}</span>
         <fa-icon [icon]="faArrowDown" class="text-xs"></fa-icon>
       </button>
     }
@@ -96,7 +97,7 @@
       <textarea
         rows="1"
         [(ngModel)]="draft"
-        (input)="onTyping()"
+        (input)="store.notifyTyping()"
         (keydown.enter)="onEnter($event)"
         placeholder="Écrivez votre message..."
         class="max-h-32 flex-1 resize-none rounded-2xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-nxt-dark placeholder-gray-400 transition-all focus:border-nxt-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-nxt-primary/20">
@@ -117,7 +118,7 @@
   <!-- ====================================================== -->
   <!-- DRAWER PARTICIPANTS -->
   <!-- ====================================================== -->
-  <app-side-panel [conversation]="conversation()"/>
+  <app-side-panel [conversation]="store.conversation()"/>
 
 </section>
 
@@ -126,4 +127,4 @@
 <!-- ====================================================== -->
 <app-update-conversation
   [conversationId]="conversationId()"
-  [conversation]="conversation()" />
+  [conversation]="store.conversation()" />

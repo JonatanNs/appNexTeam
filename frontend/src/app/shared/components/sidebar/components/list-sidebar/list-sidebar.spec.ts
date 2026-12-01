@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ListSidebar } from './list-sidebar';
 
@@ -9,10 +10,12 @@ describe('ListSidebar', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ListSidebar],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ListSidebar);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('closed', false);
     await fixture.whenStable();
   });
 

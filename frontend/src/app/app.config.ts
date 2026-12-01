@@ -8,7 +8,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { firstValueFrom, catchError, of } from 'rxjs';
 import { routes } from './app.routes';
-import { AuthService } from './features/auth/service/auth.service';
+import { AuthService } from './core/auth/auth.service';
 import { credentialsInterceptor } from './core/interceptors/credentials.interceptor';
 import {flashMessageInterceptor} from './core/interceptors/flash-message.interceptor';
 import {errorInterceptor} from './core/interceptors/error.interceptor';

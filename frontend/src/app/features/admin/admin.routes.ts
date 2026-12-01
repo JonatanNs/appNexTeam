@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
-import {AdminPage} from './page/admin-page/admin-page';
-import {AdminUserManagement} from './page/admin-user-management/admin-user-management';
-import {FormAdduser} from './page/admin-user-management/components/form-adduser/form-adduser';
-import {FormUpdateUser} from './page/admin-user-management/components/form-update-user/form-update-user';
+import {AdminPage} from './pages/admin-page/admin-page';
+import {AdminUserManagement} from './pages/admin-user-management/admin-user-management';
+import {FormAdduser} from './pages/admin-user-management/components/form-adduser/form-adduser';
+import {FormUpdateUser} from './pages/admin-user-management/components/form-update-user/form-update-user';
 
 
 export const ADMIN_ROUTES: Routes = [

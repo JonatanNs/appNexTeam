@@ -7,7 +7,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {faEnvelope} from '@fortawesome/free-regular-svg-icons';
 import {RouterLink} from '@angular/router';
 import {faCommentDots, faPhone, faUser} from '@fortawesome/free-solid-svg-icons';
-import {AuthService} from '../../../../features/auth/service/auth.service';
+import {AuthService} from '../../../../core/auth/auth.service';
 import {SearchFilter} from '../../search-filter/search-filter';
 
 @Component({

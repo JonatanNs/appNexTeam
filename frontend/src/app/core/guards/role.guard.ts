@@ -2,7 +2,7 @@
 import { CanActivateFn } from '@angular/router';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../../features/auth/service/auth.service';
+import { AuthService } from '../auth/auth.service';
 import {IRole} from '../../shared/interfaces/role.interface';
 
 export const RoleGuard = (allowedRoles: string[]): CanActivateFn => {

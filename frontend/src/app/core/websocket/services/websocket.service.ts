@@ -1,10 +1,10 @@
 import {  Service } from '@angular/core';
 import { Client, IMessage as StompMessage, StompSubscription } from '@stomp/stompjs';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { INotification } from '../../../features/notifications/interfaces/notification.interface';
+import { INotification } from '../../notifications/models/notification.interface';
 import {ENVIRONMENT} from '../../../../environments/environment';
-import { IMessageSend } from '../../../features/messaging/interfaces/message.interface';
-import { ITyping } from '../../../features/messaging/interfaces/typing.interface';
+import { IMessageSend } from '../../../shared/interfaces/message.interface';
+import { ITyping } from '../../../shared/interfaces/typing.interface';
 import { IPresenceEvent } from '../../../shared/interfaces/presence-event.interface';
 
 @Service()
